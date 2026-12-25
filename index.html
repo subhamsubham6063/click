@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My links</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #fff;
+      --text: #17181c;
+      --muted: #5c6170;
+      --line: #e2e4ea;
+      --accent: #2340d8;
+      --on-accent: #fff;
+      --warn-bg: #fff5e1;
+      --warn-line: #c98410;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #131418;
+        --text: #eceef3;
+        --muted: #a2a7b5;
+        --line: #2c2f38;
+        --accent: #93a8ff;
+        --on-accent: #10121a;
+        --warn-bg: #2e2514;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      padding: 2rem 1.25rem;
+      background: var(--bg);
+      color: var(--text);
+      font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { width: 100%; max-width: 30rem; margin: auto; }
+    h1 { margin: 0 0 1.5rem; font-size: 1.75rem; text-align: center; }
+    button {
+      width: 100%;
+      padding: 1.25rem;
+      border: 0;
+      border-radius: 0.75rem;
+      background: var(--accent);
+      color: var(--on-accent);
+      font: inherit;
+      font-size: 1.35rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.1); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    #notice {
+      margin-top: 1rem;
+      padding: 1rem;
+      border: 1px solid var(--warn-line);
+      border-radius: 0.5rem;
+      background: var(--warn-bg);
+    }
+    #notice p { margin: 0; }
+    h2 { margin: 2rem 0 0.5rem; font-size: 1rem; color: var(--muted); }
+    ul { margin: 0; padding: 0; list-style: none; }
+    a { color: var(--accent); overflow-wrap: anywhere; }
+    #link-list li { border-top: 1px solid var(--line); }
+    #link-list a { display: block; padding: 0.75rem 0; }
+    #blocked-list { margin-top: 0.5rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>My links</h1>
+    <button id="open-all" type="button">Open All</button>
+
+    <div id="notice" role="alert" hidden>
+      <p id="message"></p>
+      <ul id="blocked-list"></ul>
+    </div>
+
+    <h2 id="count"></h2>
+    <ul id="link-list"></ul>
+  </main>
+
+  <!-- Add or remove URLs in urls.js -->
+  <script src="urls.js"></script>
+  <script>
+    const button = document.getElementById("open-all");
+    const notice = document.getElementById("notice");
+    const message = document.getElementById("message");
+    const blockedList = document.getElementById("blocked-list");
+
+    // False if urls.js is missing or has a typo.
+    const loaded = typeof urls !== "undefined" && Array.isArray(urls);
+    const links = loaded ? urls : [];
+
+    // A list item containing a link that opens in a new tab.
+    function linkItem(url) {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = url;
+      link.textContent = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      item.append(link);
+      return item;
+    }
+
+    document.getElementById("count").textContent =
+      `${links.length} ${links.length === 1 ? "link" : "links"}`;
+    document.getElementById("link-list").append(...links.map(linkItem));
+    button.disabled = links.length === 0;
+
+    if (!loaded) {
+      message.textContent =
+        "Couldn’t load urls.js. Check that it’s in the same folder as index.html and has no typos, then reload.";
+      notice.hidden = false;
+    }
+
+    button.addEventListener("click", () => {
+      const blocked = [];
+
+      // All window.open calls run here with no delay, so they count as part of your click.
+      for (const url of links) {
+        // No "noopener" here: with it, window.open always returns null.
+        const tab = window.open(url, "_blank");
+        if (tab) {
+          tab.opener = null;
+        } else {
+          blocked.push(url);
+        }
+      }
+
+      message.textContent =
+        `Your browser blocked ${blocked.length} of ${links.length} links. Allow pop-ups for this site, then click Open All again, or open them below.`;
+      blockedList.replaceChildren(...blocked.map(linkItem));
+      notice.hidden = blocked.length === 0;
+    });
+  </script>
+</body>
+</html>
